@@ -730,6 +730,14 @@ function isInputCaretAtEnd(input) {
   return true;
 }
 
+function getContentEditableHost(element) {
+  let host = element;
+  while (host && host.parentElement && host.parentElement.isContentEditable) {
+    host = host.parentElement;
+  }
+  return host;
+}
+
 function isContentEditableCaretAtEnd(element) {
   if (typeof window === 'undefined' || !window.getSelection) {
     return true;
@@ -744,7 +752,9 @@ function isContentEditableCaretAtEnd(element) {
     const range = selection.getRangeAt(0);
     if (!range) return true;
 
-    if (!element.contains(range.startContainer)) {
+    const host = getContentEditableHost(element);
+
+    if (!host.contains(range.startContainer)) {
       return true;
     }
 
@@ -752,7 +762,7 @@ function isContentEditableCaretAtEnd(element) {
       return false;
     }
 
-    return isRangeCollapsedAtEnd(range, element);
+    return isRangeCollapsedAtEnd(range, host);
   } catch {
     // If we can't determine caret position, assume it's at the end (permissive default)
     return true;
