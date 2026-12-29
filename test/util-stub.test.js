@@ -435,6 +435,85 @@ describe('capitaliseText', () => {
     }
   });
 
+  test('capitaliseText skips standalone i typed mid-sentence in a nested contentEditable span', () => {
+    const host = document.createElement('div');
+    host.setAttribute('contenteditable', 'true');
+    Object.defineProperty(host, 'isContentEditable', {
+      value: true,
+      configurable: true,
+    });
+    host.innerHTML = '<span>Hello </span><span>i </span><span>testing</span>';
+    document.body.appendChild(host);
+
+    const spans = host.querySelectorAll('span');
+    spans.forEach((span) =>
+      Object.defineProperty(span, 'isContentEditable', {
+        value: true,
+        configurable: true,
+      })
+    );
+    const iSpan = spans[1];
+    const textNode = iSpan.firstChild;
+    const range = document.createRange();
+    range.setStart(textNode, 2);
+    range.collapse(true);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    utils.setShouldCapitaliseOption(utils.shouldCapitaliseI, true);
+
+    try {
+      utils.capitaliseTextProxy(iSpan);
+
+      expect(iSpan.textContent).toBe('i ');
+      const afterRange = window.getSelection().getRangeAt(0);
+      expect(afterRange.startContainer).toBe(textNode);
+      expect(afterRange.startOffset).toBe(2);
+    } finally {
+      utils.setShouldCapitaliseOption(utils.shouldCapitaliseI, false);
+      document.body.removeChild(host);
+    }
+  });
+
+  test('capitaliseText still capitalises standalone i at the end of a nested contentEditable span', () => {
+    const host = document.createElement('div');
+    host.setAttribute('contenteditable', 'true');
+    Object.defineProperty(host, 'isContentEditable', {
+      value: true,
+      configurable: true,
+    });
+    host.innerHTML = '<span>Hello </span><span>testing </span><span>i </span>';
+    document.body.appendChild(host);
+
+    const spans = host.querySelectorAll('span');
+    spans.forEach((span) =>
+      Object.defineProperty(span, 'isContentEditable', {
+        value: true,
+        configurable: true,
+      })
+    );
+    const iSpan = spans[2];
+    const textNode = iSpan.firstChild;
+    const range = document.createRange();
+    range.setStart(textNode, 2);
+    range.collapse(true);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    utils.setShouldCapitaliseOption(utils.shouldCapitaliseI, true);
+
+    try {
+      utils.capitaliseTextProxy(iSpan);
+
+      expect(iSpan.textContent).toBe('I ');
+    } finally {
+      utils.setShouldCapitaliseOption(utils.shouldCapitaliseI, false);
+      document.body.removeChild(host);
+    }
+  });
+
   test('sentence case bypasses caret guard so toggling applies formatting', () => {
     const element = {
       tagName: 'TEXTAREA',
